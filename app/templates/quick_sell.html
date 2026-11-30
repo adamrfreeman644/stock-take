@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Mark as Sold{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Mark as Sold</h1></div>
+<section class="panel-card">
+  <p>Scan an item barcode to mark it as sold immediately. You can also type it and press Enter.</p>
+  <form method="post" action="{{ url_for('quick_sell') }}">
+    <label for="sale-barcode">Item barcode</label>
+    <input id="sale-barcode" name="barcode" type="text" autocomplete="off"
+           autocapitalize="off" spellcheck="false" autofocus required>
+    <button class="btn primary" type="submit">Mark as Sold</button>
+  </form>
+</section>
+{% endblock %}
