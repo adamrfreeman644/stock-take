@@ -127,13 +127,18 @@ def configure(app, server):
             return None
         event = current_event(conn)
         sold_at = now()
+        updated = conn.execute(
+            "UPDATE item_barcodes SET state='Sold',sold_at=? WHERE id=? AND state='Available'",
+            (sold_at, barcode_row['id']),
+        )
+        if not updated.rowcount:
+            return None
         cur = conn.execute('''INSERT INTO sales
             (product_id,barcode_id,barcode,product_name,price_pence,sold_at,source,event_id)
             VALUES(?,?,?,?,?,?,?,?)''', (
             product['id'], barcode_row['id'], barcode_row['barcode'], product['item'], product['price_pence'],
             sold_at, source, event['id'] if event else None))
         sale_id = cur.lastrowid
-        conn.execute("UPDATE item_barcodes SET state='Sold',sold_at=? WHERE id=?", (sold_at, barcode_row['id']))
         sync_product(conn, product['id'])
         where = f" at {event['name']}" if event else ''
         log(conn, 'Sale', f"{product['item']} sold{where} via {source}", product['id'], barcode_row['barcode'],
@@ -225,6 +230,34 @@ def configure(app, server):
                 flash('Item sold.', 'success')
         return redirect(url_for('product_detail', product_id=product_id))
     app.view_functions['sell_one'] = sell_one
+
+    @app.route('/quick-sell', methods=['GET', 'POST'])
+    def quick_sell():
+        if request.method == 'GET':
+            return render_template('quick_sell.html')
+
+        barcode = request.form.get('barcode', '').strip()
+        if not barcode:
+            flash('Scan or enter an item barcode.', 'error')
+            return redirect(url_for('quick_sell'), code=303)
+
+        with db() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            item = conn.execute(
+                """SELECT ib.*, p.item AS product_name
+                   FROM item_barcodes ib JOIN products p ON p.id=ib.product_id
+                   WHERE ib.barcode=? AND p.archived_at IS NULL""",
+                (barcode,),
+            ).fetchone()
+            if not item:
+                message, category = f'No active item found for barcode {barcode}.', 'error'
+            elif item['state'] == 'Available' and record_sale(conn, item, 'Quick Scan'):
+                message, category = f"{item['product_name']} ({barcode}) marked as sold.", 'success'
+            else:
+                message, category = f"{item['product_name']} ({barcode}) is already sold.", 'info'
+
+        flash(message, category)
+        return redirect(url_for('quick_sell'), code=303)
 
     def restock_one(product_id):
         with db() as conn:
