@@ -1,5 +1,63 @@
 # Changelog
 
+## 0.7.13 — Quick barcode sales
+
+- Add quick barcode scanning to mark items sold.
+
+## 0.7.12 — Managed Inventory Compose updater
+
+- Keep the dedicated updater inside the managed Compose project and configure a stable project name.
+
+## 0.7.11 — Unassigned photos
+
+- Add manual assign and discard actions to the unassigned photo queue.
+
+## 0.7.10 — Duplicate photo review
+
+- Persist duplicate listing photos pending removal review and display the review queue.
+
+## 0.7.9 — Duplicate photo destination
+
+- Report where duplicate listing photos are already used.
+
+## 0.7.8 — Mobile duplicate previews
+
+- Keep duplicate photo previews compact on mobile.
+
+## 0.7.7 — Held photos
+
+- Show held unassigned photos on the Photo Shoot page.
+
+## 0.7.6 — Duplicate uploads
+
+- Make skipped duplicate uploads obvious.
+
+## 0.7.5 — Pending listings
+
+- Show preview thumbnails for pending Photo Shoot items.
+
+## 0.7.4 — Continuous scanning
+
+- Submit barcode scans without closing the scanner popup.
+
+## 0.7.3 — Photo Shoot resilience
+
+- Keep the Stage and Assign label visible on mobile; improve scanner leases, interrupted uploads and cross-platform UI resilience.
+
+## 0.7.2 — Single-scanner lock
+
+- Show the active session and enforce one server-side Photo Shoot scanner owner.
+
+## 0.7.1 — Local scanner popup
+
+- Make the active Photo Shoot scanner a device-local popup.
+
+## 0.7.0 — Stability cleanup
+
+- Consolidate inventory filtering, preserve barcode data and use camera EXIF capture times for automatic Photo Shoot routing.
+
+These 0.7.x entries summarize the corresponding checked-in release commits; earlier 0.6.x history remains below.
+
 ## 0.6.12 — Forced thumbnail rebuild
 
 - Add Photo Maintenance to Owner Account settings.
