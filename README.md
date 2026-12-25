@@ -1,6 +1,8 @@
-# Inventory Manager v0.6.1
+# Inventory Manager v0.7.13
 
 Self-hosted multi-account stock and sales manager designed for barcode-scanner Android devices, tablets and desktop browsers.
+
+**Current source release: 0.7.13.** Scan an item barcode to mark it sold; Photo Shoot now has single-scanner ownership, continuous barcode entry, pending/unassigned photo handling, duplicate review, and manual assign/discard controls. See [CHANGELOG.md](CHANGELOG.md) for version-specific changes.
 
 ## Security model
 
@@ -46,59 +48,11 @@ Do not put the client secret in Git.
 
 These mounts are separate from the application image, so rebuilding or updating the container does not replace inventory data.
 
-## Shared updater
+## Managed Inventory updater
 
-From v0.6.1, Inventory Manager **does not run its own `inventory-updater` container**.
+The current Compose project runs `inventory-manager` and `inventory-updater` as separate services. The dedicated updater is deliberately inside the managed Inventory Compose project (0.7.12 onward) and is the only one with Docker socket access. It reads explicit update/check requests from its persistent updater-state directory, uses the project's Git checkout and origin, preserves host bind mounts, and recreates the Inventory service using the stable Compose project name. Application data, photos and backups remain mounted separately.
 
-Application updates are handled by the single **AD53 Shared App Updater** running on the Docker host.
-
-The Inventory Manager container reaches it at:
-
-```text
-http://host.docker.internal:8093/apps/inventory-manager
-```
-
-This is controlled by:
-
-```dotenv
-SHARED_UPDATER_URL=http://host.docker.internal:8093/apps/inventory-manager
-```
-
-The in-app Updates page now reads update status from the shared updater and sends install requests to it. The Inventory Manager container itself does not need `/var/run/docker.sock`.
-
-The shared updater:
-
-1. Checks this repository's `VERSION` file.
-2. Backs up the managed application source before updating.
-3. Downloads the latest source from GitHub.
-4. Runs preflight validation.
-5. Rebuilds only the `inventory-manager` service.
-6. Checks `/health` and confirms the running version.
-7. Automatically restores the previous source/build if validation fails.
-
-The old `updater.sh` remains in repository history only for older deployments. New deployments should not run the old `inventory-updater` service.
-
-## Adding Inventory Manager to AD53 Shared App Updater
-
-The shared updater is maintained with Immich Upload Gateway and its example registry already contains an `inventory-manager` entry.
-
-The updater host must mount this project directory as:
-
-```text
-/apps/inventory-manager
-```
-
-Typical Unraid host path:
-
-```text
-/mnt/user/appdata/stock-take
-```
-
-After changing the shared updater registry/configuration, recreate the updater container and confirm:
-
-```bash
-curl http://127.0.0.1:8093/apps/inventory-manager/status
-```
+Use the existing Updates page for update checks/install. Do not remove the dedicated updater merely because older documentation described a shared updater. Verify the current Compose file and live service status when migrating older installations. Preserve the configured project name, data paths and Git origin.
 
 ## Existing inventory features
 
@@ -106,28 +60,15 @@ The release preserves parent products with unique physical-item barcodes, quanti
 
 ## Updating
 
-Open the application's Updates page and press **Check Again** or **Install Update** as normal. Those controls now communicate with the central AD53 Shared App Updater.
-
-If the shared updater cannot be reached, the Updates page reports that the updater is unavailable rather than writing request files to a local sidecar.
+Open the app's Updates page and use **Check Again** or **Install Update**. Confirm the installed version through `/health`; it should match the intended release's root `VERSION` file. Keep the persistent data and photo mounts intact.
 
 ## Troubleshooting updates
 
-Check the shared updater directly:
-
-```bash
-curl http://127.0.0.1:8093/apps/inventory-manager/status
-```
-
-Check Inventory Manager health:
+Check the Inventory Manager health endpoint and its dedicated updater logs:
 
 ```bash
 curl http://127.0.0.1:1975/health
+docker logs inventory-updater
 ```
 
-Check the central updater logs:
-
-```bash
-docker logs ad53-shared-updater
-```
-
-There should no longer be an `inventory-updater` container in a current deployment.
+See the current Compose file and `updater.sh` for the current request files, Git and Compose workflow.
